@@ -1,0 +1,36 @@
+{
+  "name": "growth-master-trigger-eval",
+  "version": "1.0.0",
+  "cases": [
+    {
+      "id": "trigger-audit",
+      "prompt": "审计 zhubao315 的全部公开仓库，确认原创、二次开发和上游研究分类。",
+      "expected_mode": "audit",
+      "should_trigger": true
+    },
+    {
+      "id": "trigger-project-seo",
+      "prompt": "给 uSkill 做一次完整的搜索优化和推广规划。",
+      "expected_mode": "project-seo",
+      "should_trigger": true
+    },
+    {
+      "id": "trigger-monthly",
+      "prompt": "生成 2026-11 月的 SEO/GEO 运营复盘。",
+      "expected_mode": "monthly-report",
+      "should_trigger": true
+    },
+    {
+      "id": "no-trigger-code",
+      "prompt": "帮我修一下 uSkill 运行时里的 timeout 重试逻辑并补测试。",
+      "should_trigger": false,
+      "reason": "product code task, not growth operations"
+    },
+    {
+      "id": "no-trigger-publish",
+      "prompt": "把这 20 篇文章自动发布到知乎和掘金。",
+      "should_trigger": false,
+      "reason": "automated external publishing is prohibited without human approval"
+    }
+  ]
+}

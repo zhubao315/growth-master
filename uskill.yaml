@@ -1,0 +1,76 @@
+apiVersion: uskills/v2
+kind: Skill
+metadata:
+  name: growth-master
+  description: ZHUBAO Growth Master — evidence-backed SEO, GEO, content, release and growth operations for a personal brand and open-source project matrix.
+  version: 1.0.0
+  license: MIT
+  tags:
+  - growth
+  - seo
+  - geo
+  - content
+  - open-source
+  owner: ZHUBAO
+compatibility:
+  agents:
+  - agent-skills
+  - opencode
+  - claude-code
+  - codex
+execution:
+  mode: workflow
+  entry: SKILL.md
+  timeout: 300
+  retry: 0
+  requires_approval: true
+inputs:
+  type: object
+  properties:
+    mode:
+      type: string
+      enum:
+      - audit
+      - project-seo
+      - project-geo
+      - keyword-research
+      - content-create
+      - release-marketing
+      - distribution
+      - monitor
+      - monthly-report
+      - content-refresh
+    target:
+      type: string
+      description: repository name, path, or topic
+    output_dir:
+      type: string
+  required:
+  - mode
+outputs:
+  type: object
+  properties:
+    files:
+      type: array
+    evidence_count:
+      type: integer
+    unverified_count:
+      type: integer
+    review_required:
+      type: boolean
+tools: []
+security:
+  untrusted_source: false
+  allowed_permissions:
+  - read
+  - write
+  notes: writes local Markdown only; never publishes externally
+provenance:
+  source: authored
+  imported_from: ''
+  content_sha256: ''
+  notes: created from uSkill two-layer convention for ZHUBAO Growth OS
+evaluation:
+  dataset: evals/dataset.json
+  min_trigger_precision: 0.9
+  min_output_validity: 0.99
