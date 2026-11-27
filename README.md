@@ -54,4 +54,4 @@ python3 scripts/analytics_audit.py
 - Original / Modified / Upstream Research are never conflated.
 - OAI-SearchBot (search discovery) and GPTBot (training) policies stay separate.
 
-Status: local Skill package, version 2.0.0. Raw data lives in the private `zhubao315/growth-data` repository; website events live in PostHog project `ZHUBAO-PORTFOLIO`.
+Status: published Skill package, version 2.0.0 (`github.com/zhubao315/growth-master`). Raw data lives in the private `zhubao315/growth-data` repository; website events live in PostHog project `ZHUBAO-PORTFOLIO`.
