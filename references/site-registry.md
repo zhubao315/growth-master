@@ -35,6 +35,10 @@ A repository is not automatically a website. Only deployed Pages URLs with HTTP 
 | `uWise` | THINK | zhubao315/uWise | MkDocs |
 | `profile` + 8 static pages | BUILD/THINK/CREATE | see registry | static |
 
+## How search data maps to sites
+
+GSC and Bing return pages under the single verified root property. Match each page URL against registry `url` values, longest prefix first (e.g. `/uRead/` before the root), and attach the resulting `site_id`. This keeps one verification but still produces per-site SEO/GEO statistics. PostHog needs per-repository SDK injection; search engines do not.
+
 ## Excluded
 
 - `uRepo` — `has_pages=true` but HTTP 404; not a site.

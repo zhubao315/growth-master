@@ -58,6 +58,38 @@ def test_normalize_deduplicates_by_source_date_entity(tmp_path):
     assert data["counts"] == {"github": 2, "search": 0, "geo": 0}
 
 
+def test_search_rows_get_site_id_from_one_property(tmp_path):
+    root = fixture(tmp_path)
+    (root / "registry" / "websites.yaml").write_text(
+        "sites:\n"
+        "  - site_id: home\n"
+        "    url: https://zhubao315.github.io/\n"
+        "  - site_id: uRead\n"
+        "    url: https://zhubao315.github.io/uRead/\n"
+        "  - site_id: uSkill\n"
+        "    url: https://zhubao315.github.io/uSkill/\n",
+        encoding="utf-8",
+    )
+    search_dir = root / "metrics" / "search" / "gsc"
+    search_dir.mkdir(parents=True)
+    (search_dir / "2026-11-27.json").write_text(json.dumps({
+        "status": "ok", "period_end": "2026-11-27", "rows": [
+            {"date": "2026-11-27", "page": "https://zhubao315.github.io/uRead/books/",
+             "query": "reading", "impressions": 10, "clicks": 1, "ctr": 0.1,
+             "average_position": 5.0},
+            {"date": "2026-11-27", "page": "https://zhubao315.github.io/about/",
+             "query": "zhubao", "impressions": 4, "clicks": 0, "ctr": 0.0,
+             "average_position": 9.0},
+        ],
+    }), encoding="utf-8")
+    result = run("normalize_analytics.py", "--data-root", str(root))
+    assert result.returncode == 0, result.stderr
+    data = json.loads((root / "processed" / "unified.json").read_text())
+    sites = {row["site_id"] for row in data["search"]}
+    assert sites == {"uRead", "home"}
+    assert data["site_attribution"]["mapped"] == 2
+
+
 def test_analyze_traffic_computes_delta(tmp_path):
     root = fixture(tmp_path)
     result = run("analyze_traffic.py", "--data-root", str(root))
