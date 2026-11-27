@@ -42,8 +42,8 @@ def test_skill_frontmatter_and_modes():
 
 def test_eval_dataset():
     data = json.loads((ROOT / "evals" / "dataset.json").read_text(encoding="utf-8"))
-    assert data["version"] == "1.0.0"
-    assert len(data["cases"]) >= 5
+    assert data["version"] == "2.0.0"
+    assert len(data["cases"]) >= 14
     assert any(c["should_trigger"] is False for c in data["cases"])
 
 

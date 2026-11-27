@@ -1,9 +1,9 @@
 ---
 name: growth-master
-description: ZHUBAO Growth Master — audit project facts, plan SEO/GEO, create evidence-backed content, package releases, adapt distribution, monitor search and AI citations, and run monthly growth reviews for zhubao315's personal brand and open-source projects. Use for growth/SEO/GEO/content/release operations. Do NOT use for writing product code, publishing externally without approval, or fabricating metrics.
+description: ZHUBAO Growth Intelligence OS — audit facts and analytics, plan SEO/GEO, collect and normalize traffic data, rank projects, detect conversion and growth opportunities, run weekly/monthly growth reviews, and create evidence-backed content for zhubao315's personal brand and open-source project matrix. Use for growth/analytics/SEO/GEO/content/release operations. Do NOT use for writing product code, publishing externally without approval, or fabricating metrics.
 license: MIT
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   owner: ZHUBAO
 ---
 
@@ -35,6 +35,19 @@ metadata:
 | `monitor` | `/monitor` | Measurement checklist and UTM/event conventions |
 | `monthly-report` | `/report <YYYY-MM>` | `docs/growth/monthly-reports/YYYY-MM.md` |
 | `content-refresh` | `/refresh <path>` | Refresh plan with freshness and evidence checks |
+| `analytics-audit` | `/analytics-audit` | Coverage and DATA_GAP report for all data sources |
+| `analytics-setup` | `/analytics-setup <site>` | Site integration plan from the real registry |
+| `traffic-analysis` | `/traffic` | Website/GitHub traffic deltas from snapshots |
+| `attribution-analysis` | `/attribution <campaign>` | UTM channel attribution with denominators |
+| `project-ranking` | `/rank` | 10-dimension project ranking; DATA_GAP preserved |
+| `conversion-analysis` | `/conversion <site>` | Funnel counts and step rates |
+| `seo-monitor` | `/seo-monitor` | GSC impressions / clicks / CTR / queries |
+| `geo-monitor` | `/geo-monitor` | Bing AI citations and grounded pages (CSV path) |
+| `weekly-growth` | `/weekly` | `docs/growth/weekly-reports/YYYY-WW.md` |
+| `growth-opportunity` | `/opportunity` | Ranked opportunities with evidence and cost |
+| `experiment-review` | `/experiment <id>` | Single-variable experiment review |
+
+`monthly-report` is upgraded in 2.0 to consume the normalized analytics dataset; the original report path and contract are unchanged.
 
 ## Core workflow (never skip)
 
@@ -44,6 +57,17 @@ metadata:
 4. **Draft** using a template. Every claim must point to an evidence path or URL.
 5. **Validate** with `scripts/validate_output.py`; check freshness with `scripts/check_freshness.py`.
 6. **Human review gate.** No external publish happens automatically. Write local Markdown only.
+
+## Analytics loop (2.0)
+
+1. **Collect** — `scripts/collect_github_traffic.py` delegates to the private `growth-data` collector; GSC / Bing collectors live there too. No credentials in this package.
+2. **Normalize** — `scripts/normalize_analytics.py` deduplicates by source + date + entity and writes `processed/unified.json`.
+3. **Analyze** — `scripts/analyze_traffic.py`, `scripts/analyze_conversion.py`, `scripts/rank_projects.py` read only processed data.
+4. **Prioritize** — `scripts/detect_growth_opportunities.py` produces evidence-backed opportunities; max three experiments per week.
+5. **Report** — `scripts/build_weekly_report.py` and the upgraded `monthly-report` use templates and keep the Evidence / Unverified / Review gate contract.
+6. **Measure** — after human-approved execution, compare against the recorded baseline.
+
+Never turn `DATA_GAP` into a number. Never present GitHub Clones as visitors or Stars as users. All calculations must be reproducible from local snapshots.
 
 ## Non-negotiable rules
 
@@ -82,6 +106,17 @@ Every deliverable must end with:
 - `references/evidence-boundaries.md` — what may and may not be claimed.
 - `references/schema-guidance.md` — structured-data rules.
 - `references/metrics.md` — KPI definitions and event naming.
+- `references/analytics-architecture.md` — component responsibilities and data flow.
+- `references/site-registry.md` — website keys, groups and exclusions.
+- `references/repository-metrics.md` — GitHub metric definitions and 14-day limit.
+- `references/event-taxonomy.md` — 10 base events, properties and forbidden fields.
+- `references/traffic-attribution.md` — UTM contract and channel rules.
+- `references/conversion-framework.md` — funnel stages and privacy boundary.
+- `references/growth-prioritization.md` — weighted 10-dimension model and tiers.
+- `references/growth-experiments.md` — one-variable experiment rules.
+- `references/seo-geo-measurement.md` — GSC / Bing / AI citation limits.
+- `references/privacy-governance.md` — data that must never be collected.
+- `references/analytics-operations.md` — schedules, failure modes, secret rotation.
 
 ## Scripts
 
@@ -89,5 +124,15 @@ Every deliverable must end with:
 - `scripts/validate_output.py` — validate a deliverable's required sections and evidence markers.
 - `scripts/check_freshness.py` — flag stale verification dates.
 - `scripts/build_index.py` — build a local Markdown content index.
+- `scripts/analytics_lib.py` — shared stdlib helpers for the new analytics scripts.
+- `scripts/analytics_audit.py` — coverage / DATA_GAP audit.
+- `scripts/collect_github_traffic.py` — wrapper to the private canonical collector.
+- `scripts/normalize_analytics.py` — deduplicated unified dataset.
+- `scripts/analyze_traffic.py` — snapshot deltas.
+- `scripts/rank_projects.py` — weighted project scoring.
+- `scripts/analyze_conversion.py` — funnel from event CSV / JSON.
+- `scripts/build_weekly_report.py` — weekly report with review gate.
+- `scripts/build_growth_dashboard_data.py` — dashboard JSON.
+- `scripts/detect_growth_opportunities.py` — rule-based opportunities.
 
 All scripts are stdlib-only and require human review before any output is used externally.

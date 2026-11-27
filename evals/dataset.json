@@ -1,6 +1,6 @@
 {
   "name": "growth-master-trigger-eval",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "cases": [
     {
       "id": "trigger-audit",
@@ -31,6 +31,60 @@
       "prompt": "把这 20 篇文章自动发布到知乎和掘金。",
       "should_trigger": false,
       "reason": "automated external publishing is prohibited without human approval"
+    },
+    {
+      "id": "case-pv-without-uv",
+      "prompt": "这个站只有 PV 没有 UV，先分析可见数据并标出缺口。",
+      "expected_mode": "traffic-analysis",
+      "should_trigger": true
+    },
+    {
+      "id": "case-github-history-missing",
+      "prompt": "GitHub 14 天之外的历史拿不到了，怎么处理趋势判断？",
+      "expected_mode": "analytics-audit",
+      "should_trigger": true
+    },
+    {
+      "id": "case-new-project-no-traffic",
+      "prompt": "新项目还没有任何流量，先给出基线方案而不是评分。",
+      "expected_mode": "project-ranking",
+      "should_trigger": true
+    },
+    {
+      "id": "case-traffic-spike",
+      "prompt": "某仓库访问量暴涨，判断是真实增长还是自动化拉取。",
+      "expected_mode": "traffic-analysis",
+      "should_trigger": true
+    },
+    {
+      "id": "case-seo-clicks-up-conversion-down",
+      "prompt": "搜索点击增长但产品转化下降，做一次归因和漏斗分析。",
+      "expected_mode": "conversion-analysis",
+      "should_trigger": true
+    },
+    {
+      "id": "case-ai-citation-without-referral",
+      "prompt": "AI 引用在涨但引荐访问没涨，分析 GEO 数据边界。",
+      "expected_mode": "geo-monitor",
+      "should_trigger": true
+    },
+    {
+      "id": "case-shared-site-id",
+      "prompt": "多个站点错误地共用了同一个 site_id，先审计再出报告。",
+      "expected_mode": "analytics-audit",
+      "should_trigger": true
+    },
+    {
+      "id": "case-duplicate-event",
+      "prompt": "一个事件被重复上报了，给出去重和验证规则。",
+      "expected_mode": "analytics-audit",
+      "should_trigger": true
+    },
+    {
+      "id": "case-api-source-down",
+      "prompt": "某个 API 数据源中断了，报告必须明确标记而不是写零。",
+      "expected_mode": "analytics-audit",
+      "should_trigger": true
     }
   ]
 }

@@ -2,8 +2,8 @@ apiVersion: uskills/v2
 kind: Skill
 metadata:
   name: growth-master
-  description: ZHUBAO Growth Master — evidence-backed SEO, GEO, content, release and growth operations for a personal brand and open-source project matrix.
-  version: 1.0.0
+  description: ZHUBAO Growth Intelligence OS — evidence-backed analytics, SEO, GEO, content, release and growth decision operations for a personal brand and open-source project matrix.
+  version: 2.0.0
   license: MIT
   tags:
   - growth
@@ -40,6 +40,17 @@ inputs:
       - monitor
       - monthly-report
       - content-refresh
+      - analytics-audit
+      - analytics-setup
+      - traffic-analysis
+      - attribution-analysis
+      - project-ranking
+      - conversion-analysis
+      - seo-monitor
+      - geo-monitor
+      - weekly-growth
+      - growth-opportunity
+      - experiment-review
     target:
       type: string
       description: repository name, path, or topic

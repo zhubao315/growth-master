@@ -1,26 +1,38 @@
-# growth-master · ZHUBAO Growth Master
+# growth-master · ZHUBAO Growth Intelligence OS
 
-An executable, verifiable growth-operations Skill for the ZHUBAO personal brand and open-source project matrix. Built on the uSkill two-layer convention (open-standard `SKILL.md` + enhanced `uskill.yaml`).
+An executable, verifiable growth-operations Skill for the ZHUBAO personal brand and open-source project matrix. Built on the uSkill two-layer convention (open-standard `SKILL.md` + enhanced `uskill.yaml`). Version 2.0 keeps all 1.0 behaviour and adds a data-driven analytics loop.
 
 ## Modes
 
-`audit` · `project-seo` · `project-geo` · `keyword-research` · `content-create` · `release-marketing` · `distribution` · `monitor` · `monthly-report` · `content-refresh`
+Original (unchanged): `audit` · `project-seo` · `project-geo` · `keyword-research` · `content-create` · `release-marketing` · `distribution` · `monitor` · `monthly-report` · `content-refresh`
 
-See `SKILL.md` for the workflow and `references/` for mode-specific guidance.
+Added in 2.0: `analytics-audit` · `analytics-setup` · `traffic-analysis` · `attribution-analysis` · `project-ranking` · `conversion-analysis` · `seo-monitor` · `geo-monitor` · `weekly-growth` · `growth-opportunity` · `experiment-review`
+
+`monthly-report` is upgraded to consume processed analytics data; its output path and review contract are unchanged.
 
 ## Structure
 
 ```
 growth-master/
-├── SKILL.md              # open-standard entry point
-├── uskill.yaml           # enhanced contract: workflow mode, approval gate, permissions
-├── references/           # progressive-disclosure guidance (9 files)
-├── templates/            # deliverable templates (8 files)
-├── scripts/              # stdlib-only tooling (4 scripts)
+├── SKILL.md              # open-standard entry point (v2.0.0)
+├── uskill.yaml           # enhanced contract: 21 modes, approval gate, permissions
+├── references/           # 20 guidance files (9 original + 11 analytics)
+├── templates/            # 15 deliverable templates (8 original + 7 analytics)
+├── scripts/              # 14 stdlib-only scripts (4 original + 9 analytics + wrapper + helper)
 ├── assets/               # visual specs and OG template
-├── evals/dataset.json    # trigger / no-trigger cases
-└── tests/                # structural and script tests
+├── evals/dataset.json    # 14 trigger / scenario cases
+└── tests/                # structural, script and analytics tests
 ```
+
+## Analytics data source
+
+The Skill does not store credentials or raw traffic. Scripts read from the private sibling repo `growth-data` by default:
+
+```
+GROWTH_DATA_DIR=/path/to/growth-data python3 scripts/analytics_audit.py
+```
+
+If the data repo is missing, every script reports `DATA_GAP` / `UNAVAILABLE` rather than inventing numbers. Run `scripts/analyze_traffic.py` → `rank_projects.py` → `detect_growth_opportunities.py` → `build_weekly_report.py` in that order.
 
 ## Run the checks
 
@@ -28,14 +40,18 @@ growth-master/
 python3 -m pytest -q
 python3 scripts/validate_output.py docs/growth/01-full-audit.md
 python3 scripts/check_freshness.py --path ../site/src/data/projects.ts --days 180
+python3 scripts/analytics_audit.py
 ```
 
 ## Design rules
 
-- Facts must carry a source and date; unverified items are labelled `UNVERIFIED`.
+- Facts must carry a source and date; unverified items are labelled `UNVERIFIED` / `DATA_GAP`.
 - No fabricated search volumes, citations, stars, reviews or endorsements.
+- GitHub Clones include automation; never treat them as visitors or add them to views.
+- Stars are not users; 68 public repos have 2 stars as of 2026-11-27.
+- No health metrics, movement traces, assessment answers/results, personal stories, email or phone to third-party analytics.
 - Writes local Markdown only; external publishing always requires explicit human approval.
 - Original / Modified / Upstream Research are never conflated.
 - OAI-SearchBot (search discovery) and GPTBot (training) policies stay separate.
 
-Status: local Skill package. It is **not** published as a GitHub repository and has not been installed into any external agent.
+Status: local Skill package, version 2.0.0. Raw data lives in the private `zhubao315/growth-data` repository; website events live in PostHog project `ZHUBAO-PORTFOLIO`.

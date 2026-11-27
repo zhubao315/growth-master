@@ -1,0 +1,133 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+
+
+def run(script, *args):
+    return subprocess.run(
+        [sys.executable, str(SCRIPTS / script), *args],
+        capture_output=True, text=True,
+    )
+
+
+def snapshot(root, date, views, clones, stars=0, pushed="2026-11-20T00:00:00Z"):
+    path = root / "metrics" / "github" / date[:4] / date[5:7] / f"{date}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({
+        "date": date, "repo_count": 1, "status": "ok",
+        "repositories": [{
+            "repo_id": "zhubao315/demo", "views": views, "unique_visitors": max(1, views // 2),
+            "clones": clones, "unique_cloners": 1, "stars": stars, "forks": 0,
+            "pushed_at": pushed,
+            "sources": {"traffic/views": "ok", "traffic/clones": "ok"},
+            "notes": [],
+        }],
+    }), encoding="utf-8")
+
+
+def fixture(tmp_path):
+    root = tmp_path / "growth-data"
+    (root / "registry").mkdir(parents=True)
+    (root / "registry" / "repositories.json").write_text(json.dumps({
+        "repositories": [{"repo_id": "zhubao315/demo", "growth_tier": "B",
+                          "pushed_at": "2026-11-20T00:00:00Z"}],
+    }), encoding="utf-8")
+    snapshot(root, "2026-11-26", 10, 100)
+    snapshot(root, "2026-11-27", 20, 200, stars=2)
+    return root
+
+
+def test_analytics_audit_reports_data_gaps(tmp_path):
+    result = run("analytics_audit.py", "--data-root", str(tmp_path / "empty"),
+                 "--out", str(tmp_path / "audit.json"))
+    assert result.returncode == 0, result.stderr
+    data = json.loads((tmp_path / "audit.json").read_text())
+    assert data["github_snapshot"]["status"] == "UNAVAILABLE"
+    assert any("GSC" in gap for gap in data["data_gaps"])
+
+
+def test_normalize_deduplicates_by_source_date_entity(tmp_path):
+    root = fixture(tmp_path)
+    result = run("normalize_analytics.py", "--data-root", str(root))
+    assert result.returncode == 0, result.stderr
+    data = json.loads((root / "processed" / "unified.json").read_text())
+    assert data["counts"] == {"github": 2, "search": 0, "geo": 0}
+
+
+def test_analyze_traffic_computes_delta(tmp_path):
+    root = fixture(tmp_path)
+    result = run("analyze_traffic.py", "--data-root", str(root))
+    assert result.returncode == 0, result.stderr
+    data = json.loads((root / "processed" / "traffic-analysis.json").read_text())
+    row = data["repos"][0]
+    assert row["views"] == 20
+    assert row["views_delta"] == 10
+    assert "automation" in data["note"]
+
+
+def test_rank_projects_never_invents_missing_dimensions(tmp_path):
+    root = fixture(tmp_path)
+    run("analyze_traffic.py", "--data-root", str(root))
+    result = run("rank_projects.py", "--data-root", str(root))
+    assert result.returncode == 0, result.stderr
+    data = json.loads((root / "processed" / "project-ranking.json").read_text())
+    item = data["projects"][0]
+    assert item["scores"]["key_conversion"] is None
+    assert "key_conversion" in item["data_gaps"]
+    assert item["coverage"] < 1
+
+
+def test_detect_opportunities_rule(tmp_path):
+    root = fixture(tmp_path)
+    processed = root / "processed"
+    processed.mkdir(exist_ok=True)
+    (processed / "traffic-analysis.json").write_text(json.dumps({"repos": [
+        {"repo_id": "zhubao315/demo", "views": 20, "clones": 2, "views_delta": 10},
+    ]}), encoding="utf-8")
+    result = run("detect_growth_opportunities.py", "--data-root", str(root))
+    assert result.returncode == 0, result.stderr
+    data = json.loads((processed / "growth-opportunities.json").read_text())
+    kinds = [o["kind"] for o in data["opportunities"]]
+    assert "interest_not_adopted" in kinds
+
+
+def test_conversion_no_input_is_data_gap_and_csv_filters_pii(tmp_path):
+    root = fixture(tmp_path)
+    result = run("analyze_conversion.py", "--data-root", str(root))
+    assert result.returncode == 0, result.stderr
+    data = json.loads((root / "processed" / "conversion-analysis.json").read_text())
+    assert data["status"] == "DATA_GAP"
+
+    csv_path = tmp_path / "events.csv"
+    csv_path.write_text("event,site_id\npage_view,uSkill\nopen_demo,uSkill\n", encoding="utf-8")
+    result = run("analyze_conversion.py", "--events-csv", str(csv_path), "--data-root", str(root))
+    assert result.returncode == 0, result.stderr
+    data = json.loads((root / "processed" / "conversion-analysis.json").read_text())
+    assert data["status"] == "ok"
+    assert data["forbidden_properties_dropped"] == 0
+    assert data["sites"][0]["page_views"] == 1
+
+    bad_csv = tmp_path / "bad-events.csv"
+    bad_csv.write_text("event,site_id,email\npage_view,uSkill,a@b.c\n", encoding="utf-8")
+    result = run("analyze_conversion.py", "--events-csv", str(bad_csv), "--data-root", str(root))
+    assert result.returncode == 0, result.stderr
+    data = json.loads((root / "processed" / "conversion-analysis.json").read_text())
+    assert data["forbidden_properties_dropped"] == 1
+    assert data["status"] == "DATA_GAP"
+
+
+def test_weekly_report_has_review_gate(tmp_path):
+    root = fixture(tmp_path)
+    for script in ("analytics_audit.py", "analyze_traffic.py", "rank_projects.py",
+                   "detect_growth_opportunities.py"):
+        assert run(script, "--data-root", str(root)).returncode == 0, script
+    result = run("build_weekly_report.py", "--data-root", str(root),
+                 "--week", "2026-W48", "--out", str(tmp_path / "week.md"))
+    assert result.returncode == 0, result.stderr
+    text = (tmp_path / "week.md").read_text()
+    for heading in ("## Evidence", "## Unverified", "## Review gate"):
+        assert heading in text
