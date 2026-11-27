@@ -64,12 +64,10 @@ security:
   allowed_permissions:
   - read
   - write
-  notes: writes local Markdown only; never publishes externally
 provenance:
   source: authored
   imported_from: ''
   content_sha256: ''
-  notes: created from uSkill two-layer convention for ZHUBAO Growth OS
 evaluation:
   dataset: evals/dataset.json
   min_trigger_precision: 0.9
