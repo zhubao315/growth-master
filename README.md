@@ -41,6 +41,7 @@ python3 -m pytest -q
 python3 scripts/validate_output.py docs/growth/01-full-audit.md
 python3 scripts/check_freshness.py --path ../site/src/data/projects.ts --days 180
 python3 scripts/analytics_audit.py
+python3 scripts/check_site_coverage.py --offline   # omit --offline to probe live URLs
 ```
 
 ## Design rules

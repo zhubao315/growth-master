@@ -134,5 +134,6 @@ Every deliverable must end with:
 - `scripts/build_weekly_report.py` — weekly report with review gate.
 - `scripts/build_growth_dashboard_data.py` — dashboard JSON.
 - `scripts/detect_growth_opportunities.py` — rule-based opportunities.
+- `scripts/check_site_coverage.py` — probes live pages for the analytics loader.
 
 All scripts are stdlib-only and require human review before any output is used externally.
