@@ -152,6 +152,26 @@ def test_conversion_no_input_is_data_gap_and_csv_filters_pii(tmp_path):
     assert data["status"] == "DATA_GAP"
 
 
+def test_site_coverage_offline_reads_registry(tmp_path):
+    root = fixture(tmp_path)
+    (root / "registry" / "websites.yaml").write_text(
+        "sites:\n"
+        "  - site_id: home\n"
+        "    url: https://zhubao315.github.io/\n"
+        "    analytics_current: \"PostHog live\"\n"
+        "  - site_id: uRead\n"
+        "    url: https://zhubao315.github.io/uRead/\n"
+        "    analytics_current: none\n",
+        encoding="utf-8",
+    )
+    result = run("check_site_coverage.py", "--data-root", str(root), "--offline",
+                 "--out", str(tmp_path / "coverage.json"))
+    assert result.returncode == 0, result.stderr
+    data = json.loads((tmp_path / "coverage.json").read_text())
+    assert data["summary"]["registered"] == 2
+    assert data["summary"]["declared_integrated"] == 1
+
+
 def test_weekly_report_has_review_gate(tmp_path):
     root = fixture(tmp_path)
     for script in ("analytics_audit.py", "analyze_traffic.py", "rank_projects.py",
