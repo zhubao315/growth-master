@@ -162,6 +162,14 @@ def test_conversion_no_input_is_data_gap_and_csv_filters_pii(tmp_path):
     assert data["status"] == "DATA_GAP"
 
 
+def test_site_coverage_extracts_script_url():
+    sys.path.insert(0, str(SCRIPTS))
+    import check_site_coverage as coverage
+    html = '<script src="/uRead/js/zhubao-analytics.js" async></script>'
+    assert coverage.script_url(html, 'https://zhubao315.github.io/uRead/') == \
+        'https://zhubao315.github.io/uRead/js/zhubao-analytics.js'
+
+
 def test_site_coverage_offline_reads_registry(tmp_path):
     root = fixture(tmp_path)
     (root / "registry" / "websites.yaml").write_text(
