@@ -45,12 +45,44 @@ def recency(pushed_at: Any, today: date) -> float | None:
     return round(max(0.0, 10.0 - days / 30), 2)
 
 
+def site_quality_scores(root: Path) -> dict[str, float]:
+    """Observable website signal: live Pages + unified SDK. No content guess."""
+    path = root / "registry" / "websites.yaml"
+    if not path.exists():
+        return {}
+    scores: dict[str, float] = {}
+    current: dict[str, str] = {}
+
+    def commit() -> None:
+        repo = current.get("repo", "")
+        if not repo:
+            return
+        if current.get("http_status") == "200":
+            scores[repo] = 10.0 if "PostHog" in current.get("analytics_current", "") else 6.0
+        else:
+            scores[repo] = 0.0
+
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("  - site_id:"):
+            commit()
+            current = {}
+        elif line.startswith("    repo:"):
+            current["repo"] = line.split(":", 1)[1].strip()
+        elif line.startswith("    http_status:"):
+            current["http_status"] = line.split(":", 1)[1].strip()
+        elif line.startswith("    analytics_current:"):
+            current["analytics_current"] = line.split(":", 1)[1].strip()
+    commit()
+    return scores
+
+
 def rank(root: Path) -> dict[str, Any]:
     payload: dict[str, Any] = common_fields("rank_projects")
     registry = safe_load(root / "registry" / "repositories.json") or {}
     repos = registry.get("repositories", [])
     traffic = safe_load(root / "processed" / "traffic-analysis.json") or {}
     by_id = {r["repo_id"]: r for r in traffic.get("repos", [])}
+    site_scores = site_quality_scores(root)
     today = datetime.now().date()
     max_views = max((r.get("views") or 0 for r in by_id.values()), default=0) or 1
 
@@ -71,7 +103,7 @@ def rank(root: Path) -> dict[str, Any]:
             "product_feature_use": None,
             "key_conversion": None,
             "return_visits": None,
-            "content_quality": None,
+            "content_quality": site_scores.get(rid),
             "update_activity": updated,
             "strategic_importance": strategic,
         }
@@ -102,6 +134,7 @@ def rank(root: Path) -> dict[str, Any]:
         "github_activity": "github views + metadata",
         "update_activity": "pushed_at recency",
         "strategic_importance": "existing asset audit tier (manual)",
+        "content_quality": "website registry: live Pages + unified SDK (observable, not content quality judgement)",
     }
     payload["coverage_note"] = "score is a weighted mean over available dimensions only"
     payload["caveat"] = "PostHog-based dimensions (usage, conversion, return visits) are DATA_GAP until events are verified"

@@ -27,6 +27,7 @@ def build(root: Path, week: str) -> str:
     ranking = safe_load(root / "processed" / "project-ranking.json") or {}
     opps = safe_load(root / "processed" / "growth-opportunities.json") or {}
     conversion = safe_load(root / "processed" / "conversion-analysis.json") or {}
+    score_by_repo = {p["repo_id"]: p for p in (ranking.get("projects") or [])}
     lines = [
         f"# Weekly growth report — {week}",
         "",
@@ -43,8 +44,10 @@ def build(root: Path, week: str) -> str:
         "|---:|---|---:|---:|---:|---:|---|",
     ]
     for i, row in enumerate((traffic.get("repos") or [])[:15], 1):
+        scored = score_by_repo.get(row["repo_id"], {})
         lines.append(f"| {i} | {row['repo_id']} | {fmt(row.get('views'))} | "
-                     f"{fmt(row.get('views_delta'))} | {fmt(row.get('clones'))} | — | — |")
+                     f"{fmt(row.get('views_delta'))} | {fmt(row.get('clones'))} | "
+                     f"{fmt(scored.get('score'))} | {scored.get('suggested_tier', '—')} |")
     lines += ["", "## Project score ranking", "| Rank | Project | Score | Coverage | Suggested tier | DATA_GAP dims |",
               "|---:|---|---:|---:|---|---|"]
     for i, row in enumerate((ranking.get("projects") or [])[:15], 1):

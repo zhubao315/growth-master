@@ -103,6 +103,15 @@ def test_analyze_traffic_computes_delta(tmp_path):
 
 def test_rank_projects_never_invents_missing_dimensions(tmp_path):
     root = fixture(tmp_path)
+    (root / "registry" / "websites.yaml").write_text(
+        "sites:\n"
+        "  - site_id: demo\n"
+        "    repo: zhubao315/demo\n"
+        "    url: https://zhubao315.github.io/demo/\n"
+        "    http_status: 200\n"
+        '    analytics_current: "PostHog live"\n',
+        encoding="utf-8",
+    )
     run("analyze_traffic.py", "--data-root", str(root))
     result = run("rank_projects.py", "--data-root", str(root))
     assert result.returncode == 0, result.stderr
@@ -110,7 +119,8 @@ def test_rank_projects_never_invents_missing_dimensions(tmp_path):
     item = data["projects"][0]
     assert item["scores"]["key_conversion"] is None
     assert "key_conversion" in item["data_gaps"]
-    assert item["coverage"] < 1
+    assert item["scores"]["content_quality"] == 10.0
+    assert item["coverage"] == 0.52
 
 
 def test_detect_opportunities_rule(tmp_path):
