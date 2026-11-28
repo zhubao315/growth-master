@@ -18,7 +18,7 @@ growth-master/
 ├── uskill.yaml           # enhanced contract: 21 modes, approval gate, permissions
 ├── references/           # 20 guidance files (9 original + 11 analytics)
 ├── templates/            # 15 deliverable templates (8 original + 7 analytics)
-├── scripts/              # 14 stdlib-only scripts (4 original + 9 analytics + wrapper + helper)
+├── scripts/              # 16 stdlib-only scripts (4 original + 11 analytics + helpers)
 ├── assets/               # visual specs and OG template
 ├── evals/dataset.json    # 14 trigger / scenario cases
 └── tests/                # structural, script and analytics tests

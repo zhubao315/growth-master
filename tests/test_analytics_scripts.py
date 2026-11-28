@@ -162,6 +162,30 @@ def test_conversion_no_input_is_data_gap_and_csv_filters_pii(tmp_path):
     assert data["status"] == "DATA_GAP"
 
 
+def test_sync_sdk_detects_and_fixes_drift(tmp_path):
+    sys.path.insert(0, str(SCRIPTS))
+    import sync_sdk
+    root = tmp_path / "growth-data"
+    (root / "sdk").mkdir(parents=True)
+    (root / "registry").mkdir()
+    canonical = root / "sdk" / "zhubao-analytics.js"
+    canonical.write_text("new sdk\n", encoding="utf-8")
+    (root / "registry" / "websites.yaml").write_text("sites: []\n", encoding="utf-8")
+    workspace = tmp_path / "ws"
+    dest = workspace / sync_sdk.DESTINATIONS[0]
+    dest.parent.mkdir(parents=True)
+    dest.write_text("old sdk\n", encoding="utf-8")
+    mirror = workspace / sync_sdk.REGISTRY_MIRROR
+    mirror.parent.mkdir(parents=True)
+    mirror.write_text("sites: []\n", encoding="utf-8")
+
+    common = ["--data-root", str(root), "--workspace", str(workspace)]
+    assert run("sync_sdk.py", *common, "--check").returncode == 1
+    assert run("sync_sdk.py", *common, "--apply").returncode == 0
+    assert dest.read_text() == "new sdk\n"
+    assert run("sync_sdk.py", *common, "--check").returncode == 0
+
+
 def test_site_coverage_extracts_script_url():
     sys.path.insert(0, str(SCRIPTS))
     import check_site_coverage as coverage

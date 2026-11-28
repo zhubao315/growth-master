@@ -134,6 +134,7 @@ Every deliverable must end with:
 - `scripts/build_weekly_report.py` — weekly report with review gate.
 - `scripts/build_growth_dashboard_data.py` — dashboard JSON.
 - `scripts/detect_growth_opportunities.py` — rule-based opportunities.
-- `scripts/check_site_coverage.py` — probes live pages for the analytics loader.
+- `scripts/check_site_coverage.py` — probes live pages for the analytics loader and SDK hash.
+- `scripts/sync_sdk.py` — propagates the canonical SDK and registry mirror to all site copies.
 
 All scripts are stdlib-only and require human review before any output is used externally.
