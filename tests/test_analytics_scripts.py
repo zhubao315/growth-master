@@ -134,7 +134,7 @@ def test_detect_opportunities_rule(tmp_path):
     assert result.returncode == 0, result.stderr
     data = json.loads((processed / "growth-opportunities.json").read_text())
     kinds = [o["kind"] for o in data["opportunities"]]
-    assert "interest_not_adopted" in kinds
+    assert "traffic_without_site" in kinds
 
 
 def test_conversion_no_input_is_data_gap_and_csv_filters_pii(tmp_path):
@@ -212,6 +212,22 @@ def test_site_coverage_offline_reads_registry(tmp_path):
     data = json.loads((tmp_path / "coverage.json").read_text())
     assert data["summary"]["registered"] == 2
     assert data["summary"]["declared_integrated"] == 1
+
+
+def test_refresh_analysis_runs_full_chain(tmp_path):
+    root = fixture(tmp_path)
+    (root / "registry" / "websites.yaml").write_text(
+        "sites:\n  - site_id: demo\n    repo: zhubao315/demo\n"
+        "    url: https://zhubao315.github.io/demo/\n    http_status: 200\n"
+        '    analytics_current: "PostHog live"\n',
+        encoding="utf-8",
+    )
+    result = run("refresh_analysis.py", "--data-root", str(root), "--week", "2026-W48")
+    assert result.returncode == 0, result.stderr
+    for name in ("analytics-audit", "unified", "traffic-analysis", "project-ranking",
+                 "growth-opportunities", "dashboard-data"):
+        assert (root / "processed" / f"{name}.json").exists()
+    assert (root / "reports" / "weekly" / "2026-W48.md").exists()
 
 
 def test_weekly_report_has_review_gate(tmp_path):

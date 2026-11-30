@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -58,6 +59,29 @@ def audit(root: Path) -> dict[str, Any]:
         gaps.append("Bing AI Performance has no API; CSV export required")
     if not payload["sdk_source_present"]:
         gaps.append("unified browser SDK source missing")
+    # Freshness: a workflow can report success while writing no new snapshot.
+    today = datetime.now().date()
+    freshness: dict[str, Any] = {}
+    for name, path in (("github", gh), ("gsc", latest(root, "metrics/search/gsc/*.json")),
+                       ("bing", latest(root, "metrics/search/bing/*.json"))):
+        day = (safe_load(path) or {}).get("date") or (safe_load(path) or {}).get("period_end") if path else None
+        if not day:
+            freshness[name] = {"latest": DATA_GAP, "age_days": DATA_GAP, "status": UNAVAILABLE}
+            continue
+        try:
+            age = (today - date.fromisoformat(day)).days
+        except ValueError:
+            age = None
+        limit = 2 if name in ("github", "bing") else 5
+        freshness[name] = {
+            "latest": day, "age_days": age,
+            "status": "ok" if age is not None and age <= limit else "STALE",
+            "max_age_days": limit,
+        }
+        if freshness[name]["status"] == "STALE":
+            gaps.append(f"{name} snapshot stale: latest {day}, {age} day(s) old")
+    payload["freshness"] = freshness
+
     payload["data_gaps"] = gaps
     payload["browser_verification"] = "NOT_RUN — requires deployed pages and PostHog live events"
     return payload

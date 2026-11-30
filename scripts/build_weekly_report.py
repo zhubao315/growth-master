@@ -55,7 +55,7 @@ def build(root: Path, week: str) -> str:
                      f"{row.get('suggested_tier')} | {', '.join(row.get('data_gaps', []))[:80]} |")
     lines += ["", "## Top 3 opportunities"]
     for opp in (opps.get("opportunities") or [])[:3]:
-        lines.append(f"- {opp.get('kind')}: {opp.get('observation')} → {opp.get('action')} "
+        lines.append(f"- {opp.get('kind')}: {opp.get('evidence') or opp.get('observation')} → {opp.get('action')} "
                      f"(confidence: {opp.get('confidence')}, cost: {opp.get('cost')}, status: {opp.get('status')})")
     lines += ["", "## Evidence",
               "- GitHub traffic: `growth-data/metrics/github/YYYY/MM/DD.json` (UTC snapshots)",

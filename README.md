@@ -18,7 +18,7 @@ growth-master/
 ├── uskill.yaml           # enhanced contract: 21 modes, approval gate, permissions
 ├── references/           # 20 guidance files (9 original + 11 analytics)
 ├── templates/            # 15 deliverable templates (8 original + 7 analytics)
-├── scripts/              # 16 stdlib-only scripts (4 original + 11 analytics + helpers)
+├── scripts/              # 17 stdlib-only scripts (4 original + 11 analytics + helpers)
 ├── assets/               # visual specs and OG template
 ├── evals/dataset.json    # 14 trigger / scenario cases
 └── tests/                # structural, script and analytics tests
@@ -42,6 +42,7 @@ python3 scripts/validate_output.py docs/growth/01-full-audit.md
 python3 scripts/check_freshness.py --path ../site/src/data/projects.ts --days 180
 python3 scripts/analytics_audit.py
 python3 scripts/check_site_coverage.py --offline   # omit --offline to probe live URLs
+python3 scripts/refresh_analysis.py --data-root /path/to/growth-data   # full chain
 ```
 
 ## Design rules

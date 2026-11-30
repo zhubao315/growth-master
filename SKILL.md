@@ -136,5 +136,6 @@ Every deliverable must end with:
 - `scripts/detect_growth_opportunities.py` — rule-based opportunities.
 - `scripts/check_site_coverage.py` — probes live pages for the analytics loader and SDK hash.
 - `scripts/sync_sdk.py` — propagates the canonical SDK and registry mirror to all site copies.
+- `scripts/refresh_analysis.py` — runs the full analysis chain in one command.
 
 All scripts are stdlib-only and require human review before any output is used externally.

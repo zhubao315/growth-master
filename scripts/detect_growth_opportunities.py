@@ -2,6 +2,9 @@
 """Rule-based growth opportunity detection from normalized local data.
 
 Usage: python3 scripts/detect_growth_opportunities.py [--data-root PATH] [--out PATH]
+
+Every opportunity carries evidence, confidence and cost. Missing data becomes
+an explicit `data_gap` item, never a guessed signal.
 """
 from __future__ import annotations
 
@@ -16,13 +19,12 @@ from analytics_lib import (  # noqa: E402
 )
 
 
-def add(items: list[dict[str, Any]], **kwargs: Any) -> None:
+def add(items: list[dict[str, Any]], kind: str, evidence: str, action: str,
+        confidence: str, cost: str, **extra: Any) -> None:
     items.append({
-        "id": f"opp-{len(items) + 1:02d}",
-        "status": "ok",
-        "confidence": kwargs.get("confidence", "low"),
-        "cost": kwargs.get("cost", "low"),
-        **kwargs,
+        "id": f"opp-{len(items) + 1:02d}", "kind": kind, "status": "ok",
+        "evidence": evidence, "action": action, "confidence": confidence,
+        "cost": cost, **extra,
     })
 
 
@@ -30,35 +32,52 @@ def detect(root: Path) -> dict[str, Any]:
     payload: dict[str, Any] = common_fields("detect_growth_opportunities")
     items: list[dict[str, Any]] = []
     traffic = safe_load(root / "processed" / "traffic-analysis.json") or {}
-    unified = safe_load(root / "processed" / "unified.json") or {}
-    ranking = safe_load(root / "processed" / "project-ranking.json") or {}
-
+    audit = safe_load(root / "processed" / "analytics-audit.json") or {}
     repos = traffic.get("repos", [])
-    for row in repos:
-        views = row.get("views")
-        if isinstance(views, (int, float)) and views >= 10 and (row.get("clones") or 0) <= 5:
-            add(items, kind="interest_not_adopted", repo_id=row["repo_id"],
-                observation=f"views={views}, clones={row.get('clones')}",
-                action="Add a clear demo/install CTA and track the conversion event",
-                confidence="medium", cost="low")
-        if row.get("views_delta") == DATA_GAP:
-            add(items, kind="trend_unavailable", repo_id=row["repo_id"],
-                observation="only one traffic snapshot",
-                action="Keep daily collection; do not infer a trend", confidence="high", cost="low")
+    registry = safe_load(root / "registry" / "repositories.json") or {}
+    by_id = {r["repo_id"]: r for r in registry.get("repositories", [])}
 
-    search_rows = unified.get("search", [])
-    gsc = [r for r in search_rows if r.get("source") == "gsc"]
-    for row in gsc:
-        if row.get("impressions", 0) >= 100 and row.get("clicks", 0) <= 2:
-            add(items, kind="impressions_without_clicks", page=row.get("page"),
-                query=row.get("query"),
-                observation=f"impressions={row['impressions']}, clicks={row['clicks']}",
-                action="Rewrite title/description for the top query", confidence="medium", cost="low")
+    declining = []
+    automation = []
+    no_site = []
+    for row in repos:
+        rid = row["repo_id"]
+        views, clones = row.get("views") or 0, row.get("clones") or 0
+        delta = row.get("views_delta")
+        if isinstance(delta, (int, float)) and delta <= -20:
+            declining.append((rid, delta))
+        if views >= 10 and clones >= views * 20:
+            automation.append((rid, views, clones))
+        meta = by_id.get(rid, {})
+        if views >= 20 and not meta.get("pages_live_http_200"):
+            no_site.append((rid, views))
+
+    for rid, delta in sorted(declining, key=lambda x: x[1])[:3]:
+        add(items, "declining_views", f"{rid}: Δviews={delta} over {traffic.get('window_start')}→{traffic.get('window_end')}",
+            f"检查 {rid} 的近期内容更新与外部引流；不要把单日波动当作长期趋势",
+            "low", "low", repo_id=rid)
+    for rid, views, clones in sorted(automation, key=lambda x: x[2], reverse=True)[:3]:
+        add(items, "automation_heavy_clones", f"{rid}: clones={clones} vs views={views}",
+            f"核对 {rid} 的 clone 来源；不要把这些 clone 当作用户需求或安装转化",
+            "high", "low", repo_id=rid)
+    for rid, views in no_site[:3]:
+        add(items, "traffic_without_site", f"{rid}: 14d views={views}, no live Pages",
+            f"为 {rid} 增加一个最小落地页或演示页，并埋 page_view / open_demo 事件",
+            "medium", "medium", repo_id=rid)
+
+    gaps = audit.get("data_gaps", [])
+    for gap in gaps:
+        if "GSC" in gap:
+            add(items, "data_gap_gsc", gap, "配置 GSC OAuth refresh token 后重跑 collect_gsc.py",
+                "high", "low")
+        if "Bing AI" in gap:
+            add(items, "data_gap_geo", gap, "从 Bing Webmaster Tools 导出 AI Performance CSV 后用 ingest_search_export.py 导入",
+                "high", "low")
 
     if not items:
-        add(items, kind="no_signal", observation="no data supported an opportunity rule",
-            action="Continue collection; do not guess", confidence="high", cost="low")
-        items[0]["status"] = DATA_GAP
+        items.append({"id": "opp-01", "kind": "no_signal", "status": DATA_GAP,
+                      "evidence": "no rule matched available data",
+                      "action": "继续采集；不要猜测机会", "confidence": "high", "cost": "low"})
 
     payload["opportunities"] = items
     payload["guardrails"] = [
@@ -66,7 +85,8 @@ def detect(root: Path) -> dict[str, Any]:
         "no external publishing without human approval",
         "one variable per experiment",
     ]
-    payload["ranking_available"] = bool(ranking.get("projects"))
+    payload["counts"] = {"signal": sum(1 for i in items if i["status"] == "ok"),
+                         "data_gap": sum(1 for i in items if i["status"] != "ok")}
     return payload
 
 
